@@ -1,0 +1,17 @@
+package com.hariom.enterprise.service;
+
+import com.hariom.enterprise.dto.ApiResponse;
+import com.hariom.enterprise.dto.AuthResponse;
+import com.hariom.enterprise.dto.LoginRequest;
+import com.hariom.enterprise.dto.RegisterRequest;
+import com.hariom.enterprise.dto.ResendOtpRequest;
+import com.hariom.enterprise.dto.VerifyOtpRequest;
+
+public interface AuthService {
+    ApiResponse registerRequest(RegisterRequest registerRequest);
+    ApiResponse verifyRegistrationOtp(VerifyOtpRequest verifyOtpRequest);
+    ApiResponse resendRegistrationOtp(ResendOtpRequest resendOtpRequest);
+    AuthResponse loginUser(LoginRequest loginRequest);
+    ApiResponse logoutUser(Long userId);
+    ApiResponse heartbeat(Long userId);
+}
