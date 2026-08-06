@@ -10,7 +10,6 @@ import java.util.List;
 
 @Data
 public class CreateOrderRequest {
-    @NotBlank(message = "Customer name is required")
     private String customerName;
 
     @NotNull(message = "Items are required")
