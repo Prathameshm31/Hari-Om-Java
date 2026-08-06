@@ -1,11 +1,15 @@
 package com.hariom.enterprise.service;
 
-import com.hariom.enterprise.dto.ActivityDto;
-import com.hariom.enterprise.dto.DashboardSummaryDto;
+import com.hariom.enterprise.dto.DashboardStatsDto;
+import com.hariom.enterprise.dto.RecentRewardTransactionDto;
+import com.hariom.enterprise.dto.TimelineDto;
 
 import java.util.List;
 
 public interface DashboardService {
-    DashboardSummaryDto getSummary();
-    List<ActivityDto> getRecentActivities();
+    DashboardStatsDto getStats();
+
+    List<RecentRewardTransactionDto> getRecentRewardTransactions(int limit);
+
+    List<TimelineDto> getRecentActivities(int limit);
 }

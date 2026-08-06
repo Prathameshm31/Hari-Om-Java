@@ -19,6 +19,7 @@ import com.hariom.enterprise.security.JwtUtils;
 import com.hariom.enterprise.security.UserDetailsImpl;
 import com.hariom.enterprise.service.AuthService;
 import com.hariom.enterprise.service.EmailService;
+import com.hariom.enterprise.service.RetailerTrackingService;
 import com.hariom.enterprise.util.OtpGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -54,6 +55,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private JwtUtils jwtUtils;
+
+    @Autowired
+    private RetailerTrackingService retailerTrackingService;
 
     @Override
     public ApiResponse registerRequest(RegisterRequest request) {
@@ -127,6 +131,8 @@ public class AuthServiceImpl implements AuthService {
 
         userRepository.save(user);
 
+        retailerTrackingService.ensureRetailerForUser(user);
+
         otpRequest.setStatus(RegistrationStatus.APPROVED);
         registrationOtpRequestRepository.delete(otpRequest);
 
@@ -177,6 +183,8 @@ public class AuthServiceImpl implements AuthService {
         user.setLastLoginTime(LocalDateTime.now());
         userRepository.save(user);
 
+        retailerTrackingService.recordLogin(user, null, null);
+
         SecurityContextHolder.getContext().setAuthentication(authentication);
         String jwt = jwtUtils.generateJwtToken(authentication);
 
@@ -207,6 +215,7 @@ public class AuthServiceImpl implements AuthService {
         user.setStatus(UserStatus.OFFLINE);
         user.setLastLogoutTime(LocalDateTime.now());
         userRepository.save(user);
+        retailerTrackingService.recordLogout(user);
         return new ApiResponse(true, "Logout successful");
     }
 
@@ -214,9 +223,13 @@ public class AuthServiceImpl implements AuthService {
     public ApiResponse heartbeat(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException("User not found."));
+        UserStatus previous = user.getStatus();
         user.setStatus(UserStatus.ONLINE);
         user.setLastLoginTime(LocalDateTime.now());
         userRepository.save(user);
+        if (previous != UserStatus.ONLINE) {
+            retailerTrackingService.recordLogin(user, null, null);
+        }
         return new ApiResponse(true, "Heartbeat received");
     }
 }

@@ -16,6 +16,7 @@ public class AuthAccessDeniedHandler implements AccessDeniedHandler {
                        AccessDeniedException accessDeniedException) throws IOException {
         response.setContentType("application/json");
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-        response.getWriter().write("{\"success\": false, \"message\": \"Access denied\"}");
+        response.getWriter().write(
+                "{\"success\": false, \"message\": \"Access denied. Administrator privileges required.\"}");
     }
 }

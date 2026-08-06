@@ -1,16 +1,19 @@
 package com.hariom.enterprise.service.impl;
 
-import com.hariom.enterprise.dto.ActivityDto;
-import com.hariom.enterprise.dto.DashboardSummaryDto;
-import com.hariom.enterprise.repository.ActivityRepository;
-import com.hariom.enterprise.repository.CustomerRepository;
-import com.hariom.enterprise.repository.OrderRepository;
-import com.hariom.enterprise.repository.ProductRepository;
+import com.hariom.enterprise.dto.DashboardStatsDto;
+import com.hariom.enterprise.dto.RecentRewardTransactionDto;
+import com.hariom.enterprise.dto.TimelineDto;
+import com.hariom.enterprise.entity.RewardTransaction;
+import com.hariom.enterprise.entity.RetailerActivity;
+import com.hariom.enterprise.repository.*;
 import com.hariom.enterprise.service.DashboardService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -18,42 +21,88 @@ import java.util.stream.Collectors;
 public class DashboardServiceImpl implements DashboardService {
 
     @Autowired
-    private ProductRepository productRepository;
+    private RetailerRepository retailerRepository;
+
+    @Autowired
+    private RewardPointsRepository rewardPointsRepository;
+
+    @Autowired
+    private RewardTransactionRepository rewardTransactionRepository;
+
+    @Autowired
+    private RetailerActivityRepository activityRepository;
 
     @Autowired
     private OrderRepository orderRepository;
 
     @Autowired
-    private CustomerRepository customerRepository;
-
-    @Autowired
-    private ActivityRepository activityRepository;
+    private ProductRepository productRepository;
 
     @Override
-    public DashboardSummaryDto getSummary() {
-        long totalProducts = productRepository.count();
-        long totalOrders = orderRepository.count();
-        long totalCustomers = customerRepository.count();
-        BigDecimal totalSales = orderRepository.getTotalSales();
-        if (totalSales == null) {
-            totalSales = BigDecimal.ZERO;
-        }
+    @Transactional(readOnly = true)
+    public DashboardStatsDto getStats() {
+        LocalDateTime startOfMonth = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+        long active = retailerRepository.countByIsDeletedFalseAndUserIsActiveTrue();
+        long inactive = retailerRepository.countByIsDeletedFalseAndUserIsActiveFalse();
 
-        return DashboardSummaryDto.builder()
-                .totalProducts(totalProducts)
-                .totalOrders(totalOrders)
-                .totalCustomers(totalCustomers)
-                .totalSales(totalSales)
+        return DashboardStatsDto.builder()
+                .totalRetailers(retailerRepository.countByIsDeletedFalse())
+                .activeRetailers(active)
+                .inactiveRetailers(inactive)
+                .retailersAddedThisMonth(retailerRepository.countByIsDeletedFalseAndRegistrationDateBetween(startOfMonth, LocalDateTime.now()))
+                .totalRewardPoints(rewardPointsRepository.getTotalDistributedPoints())
+                .pendingOrders(orderRepository.countPendingOrders())
+                .totalOrders(orderRepository.countAllOrders())
+                .totalPurchase(orderRepository.getTotalPurchase())
+                .totalProducts(productRepository.count())
                 .build();
     }
 
     @Override
-    public List<ActivityDto> getRecentActivities() {
-        return activityRepository.findTop10ByOrderByCreatedDateDesc().stream()
-                .map(activity -> ActivityDto.builder()
-                        .message(activity.getActivityMessage())
-                        .date(activity.getCreatedDate().toLocalDate())
-                        .build())
+    @Transactional(readOnly = true)
+    public List<RecentRewardTransactionDto> getRecentRewardTransactions(int limit) {
+        int max = limit <= 0 ? 8 : Math.min(limit, 100);
+        return rewardTransactionRepository.findAllByOrderByCreatedDateDesc(PageRequest.of(0, max))
+                .stream()
+                .map(t -> {
+                    String retailerName = t.getRetailer() != null
+                            ? t.getRetailer().getUser().getFullName() : "Unknown";
+                    return RecentRewardTransactionDto.builder()
+                            .id(t.getId())
+                            .retailerId(t.getRetailer() != null ? t.getRetailer().getId() : null)
+                            .retailerName(retailerName)
+                            .type(t.getType().name())
+                            .pointsEarned(t.getPointsEarned())
+                            .pointsRedeemed(t.getPointsRedeemed())
+                            .balance(t.getBalanceAfter())
+                            .reason(t.getRemarks())
+                            .createdBy(t.getCreatedBy())
+                            .date(t.getCreatedDate() != null ? t.getCreatedDate().toString() : null)
+                            .build();
+                })
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<TimelineDto> getRecentActivities(int limit) {
+        int max = limit <= 0 ? 8 : Math.min(limit, 100);
+        return activityRepository.findAllByOrderByCreatedDateDesc(PageRequest.of(0, max))
+                .stream()
+                .map(a -> {
+                    String retailerName = a.getRetailer() != null
+                            ? a.getRetailer().getUser().getFullName() : null;
+                    String message = a.getMessage();
+                    if (retailerName != null && !message.toLowerCase().contains(retailerName.toLowerCase())) {
+                        message = retailerName + " — " + message;
+                    }
+                    return TimelineDto.builder()
+                            .id(a.getId())
+                            .type(a.getActivityType().name())
+                            .message(message)
+                            .date(a.getCreatedDate() != null ? a.getCreatedDate().toString() : null)
+                            .build();
+                })
                 .collect(Collectors.toList());
     }
 }
