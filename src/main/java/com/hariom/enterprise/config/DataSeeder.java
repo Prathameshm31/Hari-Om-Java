@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
@@ -56,6 +57,9 @@ public class DataSeeder implements CommandLineRunner {
     private RewardService rewardService;
 
     @Autowired
+    private RewardRepository rewardRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Override
@@ -66,6 +70,51 @@ public class DataSeeder implements CommandLineRunner {
         seedProducts();
         seedRetailers();
         seedOrders();
+        seedRewards();
+    }
+
+    private void seedRewards() {
+        if (rewardRepository.count() > 0) return;
+        LocalDate today = LocalDate.now();
+        rewardRepository.saveAll(List.of(
+                reward("Branded T-Shirt", "Hari Om branded premium cotton t-shirt for loyal retailers.", 1000,
+                        "Gift", today.minusMonths(6), today.plusMonths(6),
+                        "Washable, unisex. One size fits most. Delivered within 10 days."),
+                reward("₹500 Gift Voucher", "Redeem a ₹500 gift voucher from partnered retail outlets.", 500,
+                        "Voucher", today.minusMonths(3), today.plusMonths(3),
+                        "Valid for 90 days from date of issue. Non-transferable."),
+                reward("Steel Water Bottle", "Insulated steel bottle to keep water cool through the day.", 800,
+                        "Merchandise", today.minusMonths(2), today.plusMonths(6),
+                        "750 ml capacity. Hand-wash recommended."),
+                reward("Power Bank 10000mAh", "Fast-charge power bank for on-the-go retailers.", 1500,
+                        "Electronics", today.minusMonths(1), today.plusMonths(9),
+                        "Dual USB output, 10,000 mAh capacity. 1 year warranty."),
+                reward("Diwali Gift Hamper", "Premium hamper with dry fruits, sweets and festive decor.", 2000,
+                        "Festive", today.minusMonths(1), today.plusMonths(2),
+                        "Ships before Diwali. Contents may vary by availability."),
+                reward("Business Trip Voucher", "₹5,000 travel voucher for retail business trips.", 5000,
+                        "Voucher", today, today.plusMonths(12),
+                        "Claim via support desk. Travel within Maharashtra only.")
+        ));
+        log.info("Seeded rewards.");
+    }
+
+    private com.hariom.enterprise.entity.Reward reward(String name, String description, int points,
+                                                       String category, LocalDate start, LocalDate end,
+                                                       String terms) {
+        return com.hariom.enterprise.entity.Reward.builder()
+                .rewardName(name)
+                .description(description)
+                .requiredPoints(points)
+                .rewardValue(new BigDecimal(points * 2))
+                .category(category)
+                .terms(terms)
+                .startDate(start)
+                .endDate(end)
+                .status(com.hariom.enterprise.entity.RewardStatus.ACTIVE)
+                .isDeleted(false)
+                .createdBy("SYSTEM")
+                .build();
     }
 
     private void seedTiers() {
