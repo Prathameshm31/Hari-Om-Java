@@ -248,7 +248,7 @@ public class DataSeeder implements CommandLineRunner {
         if (products.isEmpty()) return;
 
         ThreadLocalRandom rand = ThreadLocalRandom.current();
-        String[] statuses = {"CONFIRMED", "SHIPPED", "DELIVERED", "DELIVERED", "DELIVERED"};
+        String[] statuses = {"APPROVED", "SHIPPED", "DELIVERED", "DELIVERED", "PENDING"};
         String[] paymentStatuses = {"PAID", "PAID", "PAID", "PARTIAL", "PENDING"};
         String[] methods = {"CASH", "UPI", "BANK_TRANSFER", "CHEQUE", "UPI"};
         String[] reps = {"Rahul Sharma", "Suresh Patil", "Amit Verma", "Admin"};

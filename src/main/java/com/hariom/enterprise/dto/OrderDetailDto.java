@@ -28,6 +28,16 @@ public class OrderDetailDto {
     private Integer rewardPointsEarned;
     private Long retailerId;
     private String retailerName;
+    private String shopName;
+    private String retailerMobile;
+    private String retailerEmail;
+    private String retailerAddress;
+    private String remarks;
+    private String rejectionReason;
+    private String approvedBy;
+    private String rejectedBy;
+    private String approvedDate;
+    private String rejectedDate;
     private List<OrderItemDto> items;
     private List<PaymentDto> payments;
 }

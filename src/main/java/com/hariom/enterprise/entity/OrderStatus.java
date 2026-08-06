@@ -2,7 +2,8 @@ package com.hariom.enterprise.entity;
 
 public enum OrderStatus {
     PENDING,
-    CONFIRMED,
+    APPROVED,
+    REJECTED,
     PROCESSING,
     SHIPPED,
     DELIVERED,

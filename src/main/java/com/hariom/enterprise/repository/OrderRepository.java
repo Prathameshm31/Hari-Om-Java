@@ -1,6 +1,7 @@
 package com.hariom.enterprise.repository;
 
 import com.hariom.enterprise.entity.Order;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -11,6 +12,7 @@ import java.util.List;
 
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecificationExecutor<Order> {
+    List<Order> findTopByStatusOrderByOrderDateDesc(String status, Pageable pageable);
     @Query("SELECT SUM(o.amount) FROM Order o")
     BigDecimal getTotalSales();
 
@@ -37,6 +39,26 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     @Query("SELECT COUNT(o.id) FROM Order o WHERE o.status = 'PENDING' AND o.retailer IS NOT NULL AND o.retailer.isDeleted = false")
     long countPendingOrders();
+
+    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.status = 'APPROVED' AND o.approvedDate IS NOT NULL " +
+            "AND o.approvedDate >= :start AND o.approvedDate < :end")
+    long countApprovedBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.status = 'REJECTED' AND o.rejectedDate IS NOT NULL " +
+            "AND o.rejectedDate >= :start AND o.rejectedDate < :end")
+    long countRejectedBetween(java.time.LocalDateTime start, java.time.LocalDateTime end);
+
+    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.status = 'PROCESSING' AND o.retailer IS NOT NULL AND o.retailer.isDeleted = false")
+    long countProcessingOrders();
+
+    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.status = 'DELIVERED' AND o.retailer IS NOT NULL AND o.retailer.isDeleted = false")
+    long countDeliveredOrders();
+
+    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.retailer.id = :retailerId AND o.status = :status")
+    long countOrdersByStatusForRetailer(Long retailerId, String status);
+
+    @Query("SELECT COUNT(o.id) FROM Order o WHERE o.retailer.id = :retailerId")
+    long countAllOrdersForRetailer(Long retailerId);
 
     @Query("SELECT COUNT(o.id) FROM Order o WHERE o.retailer IS NOT NULL AND o.retailer.isDeleted = false")
     long countAllOrders();

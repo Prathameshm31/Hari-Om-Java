@@ -1,6 +1,7 @@
 package com.hariom.enterprise.controller;
 
 import com.hariom.enterprise.dto.DashboardStatsDto;
+import com.hariom.enterprise.dto.OrderDto;
 import com.hariom.enterprise.dto.RecentRewardTransactionDto;
 import com.hariom.enterprise.dto.TimelineDto;
 import com.hariom.enterprise.dto.TopRetailerDto;
@@ -30,6 +31,12 @@ public class DashboardController {
     @GetMapping("/stats")
     public ResponseEntity<DashboardStatsDto> getStats() {
         return ResponseEntity.ok(dashboardService.getStats());
+    }
+
+    @GetMapping("/recent-order-requests")
+    public ResponseEntity<List<OrderDto>> getRecentOrderRequests(
+            @RequestParam(defaultValue = "10") int limit) {
+        return ResponseEntity.ok(dashboardService.getRecentOrderRequests(limit));
     }
 
     @GetMapping("/top-retailers")

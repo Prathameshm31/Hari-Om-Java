@@ -14,6 +14,10 @@ public class DashboardStatsDto {
     private long retailersAddedThisMonth;
     private long totalRewardPoints;
     private long pendingOrders;
+    private long approvedToday;
+    private long rejectedToday;
+    private long processingOrders;
+    private long deliveredOrders;
     private long totalOrders;
     private BigDecimal totalPurchase;
     private long totalProducts;

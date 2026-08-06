@@ -74,6 +74,20 @@ public class Order {
     @Column(length = 1000)
     private String deliveryAddress;
 
+    @Column(length = 1000)
+    private String remarks;
+
+    @Column(length = 1000)
+    private String rejectionReason;
+
+    private String approvedBy;
+
+    private String rejectedBy;
+
+    private LocalDateTime approvedDate;
+
+    private LocalDateTime rejectedDate;
+
     @CreationTimestamp
     @Column(updatable = false)
     private LocalDateTime orderDate;

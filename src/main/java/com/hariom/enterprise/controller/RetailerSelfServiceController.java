@@ -77,6 +77,11 @@ public class RetailerSelfServiceController {
         return ResponseEntity.ok(rewardService.getRewardHistory(currentRetailer(user).getId()));
     }
 
+    @GetMapping("/activities")
+    public ResponseEntity<List<TimelineDto>> getMyActivities(@AuthenticationPrincipal UserDetailsImpl user) {
+        return ResponseEntity.ok(retailerService.getTimeline(currentRetailer(user).getId()));
+    }
+
     @GetMapping("/tier-history")
     public ResponseEntity<List<TierHistoryDto>> getMyTierHistory(@AuthenticationPrincipal UserDetailsImpl user) {
         return ResponseEntity.ok(rewardService.getTierHistory(currentRetailer(user).getId()));

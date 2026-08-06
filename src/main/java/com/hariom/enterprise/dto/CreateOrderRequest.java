@@ -20,7 +20,10 @@ public class CreateOrderRequest {
 
     private LocalDateTime orderDate;
 
+    @NotBlank(message = "Delivery address is required")
     private String deliveryAddress;
+
+    private String remarks;
 
     private String paymentMethod;
 
