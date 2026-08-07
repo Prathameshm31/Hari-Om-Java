@@ -1,5 +1,6 @@
 package com.hariom.enterprise.repository;
 
+import com.hariom.enterprise.entity.Role;
 import com.hariom.enterprise.entity.User;
 import com.hariom.enterprise.entity.UserStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,4 +17,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByEmail(String email);
     boolean existsByMobileNumber(String mobileNumber);
     List<User> findByStatusAndLastLoginTimeBefore(UserStatus status, LocalDateTime time);
+    List<User> findByRole(Role role);
 }

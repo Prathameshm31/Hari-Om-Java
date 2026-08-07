@@ -6,6 +6,7 @@ import com.hariom.enterprise.exception.CustomException;
 import com.hariom.enterprise.exception.ResourceNotFoundException;
 import com.hariom.enterprise.repository.*;
 import com.hariom.enterprise.service.EmailService;
+import com.hariom.enterprise.service.NotificationService;
 import com.hariom.enterprise.service.RetailerOrderService;
 import com.hariom.enterprise.service.RewardService;
 import jakarta.persistence.criteria.Join;
@@ -62,6 +63,12 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
 
     @Autowired
     private EmailService emailService;
+
+    @Autowired
+    private NotificationService notificationService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     // ---------------- Creation ----------------
 
@@ -171,6 +178,11 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                 .build());
 
         recordFirstOrderActivity(retailer, orderNumber, totalQty, existingOrderCount(retailerId), finalAmount);
+        notificationService.create(retailer.getUser().getId(),
+                "Order recorded",
+                "An order " + orderNumber + " worth ₹" + finalAmount.toPlainString()
+                        + " was recorded for you.",
+                NotificationType.ORDER, "/orders");
         return saved;
     }
 
@@ -261,6 +273,19 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                         + " (" + totalQty + " units) — awaiting approval.")
                 .build());
         recordFirstOrderActivity(retailer, orderNumber, totalQty, existingOrders, finalAmount);
+        notificationService.create(retailer.getUser().getId(),
+                "Order placed",
+                "Your order " + orderNumber + " worth ₹" + finalAmount.toPlainString()
+                        + " was placed and is awaiting approval.",
+                NotificationType.ORDER, "/orders");
+
+        String retailerName = retailer.getUser().getFullName();
+        userRepository.findByRole(Role.ADMIN).forEach(admin ->
+                notificationService.create(admin.getId(),
+                        "New order request",
+                        retailerName + " placed a new order " + orderNumber + " worth ₹"
+                                + finalAmount.toPlainString() + ".",
+                        NotificationType.ORDER, "/admin/orders"));
 
         return saved;
     }
@@ -342,6 +367,10 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                 .activityType(ActivityType.ORDER_CANCELLED)
                 .message("Cancelled order " + order.getOrderNumber() + ".")
                 .build());
+        notificationService.create(order.getRetailer().getUser().getId(),
+                "Order cancelled",
+                "Order " + order.getOrderNumber() + " was cancelled.",
+                NotificationType.ORDER, "/orders");
         return saved;
     }
 
@@ -410,6 +439,12 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                 .message("Order " + order.getOrderNumber() + " was approved. " + points + " reward points credited.")
                 .build());
 
+        notificationService.create(retailer.getUser().getId(),
+                "Order approved",
+                "Order " + order.getOrderNumber() + " was approved. " + points
+                        + " reward points credited to your account.",
+                NotificationType.ORDER, "/orders");
+
         String email = retailer.getUser().getEmail();
         try {
             emailService.sendOrderApprovedEmail(retailer.getUser().getFullName(), email, order.getOrderNumber());
@@ -446,6 +481,11 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                 .activityType(ActivityType.ORDER_REJECTED)
                 .message("Order " + order.getOrderNumber() + " was rejected. Reason: " + reason.trim())
                 .build());
+
+        notificationService.create(retailer.getUser().getId(),
+                "Order rejected",
+                "Order " + order.getOrderNumber() + " was rejected. Reason: " + reason.trim(),
+                NotificationType.ORDER, "/orders");
 
         String email = retailer.getUser().getEmail();
         try {

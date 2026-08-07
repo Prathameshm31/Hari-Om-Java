@@ -7,6 +7,7 @@ import com.hariom.enterprise.entity.*;
 import com.hariom.enterprise.exception.CustomException;
 import com.hariom.enterprise.exception.ResourceNotFoundException;
 import com.hariom.enterprise.repository.*;
+import com.hariom.enterprise.service.NotificationService;
 import com.hariom.enterprise.service.RewardService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -39,6 +40,9 @@ public class RewardServiceImpl implements RewardService {
 
     @Autowired
     private RetailerRepository retailerRepository;
+
+    @Autowired
+    private NotificationService notificationService;
 
     @Override
     @Transactional
@@ -123,6 +127,13 @@ public class RewardServiceImpl implements RewardService {
                 .remarks(remarks)
                 .createdBy(createdBy != null ? createdBy : "SYSTEM")
                 .build());
+
+        if (retailer.getUser() != null) {
+            notificationService.create(retailer.getUser().getId(),
+                    "Reward points credited",
+                    earned + " points were added to your reward balance. New balance: " + newBalance + " points.",
+                    NotificationType.REWARD, "/my-rewards");
+        }
     }
 
     @Override
@@ -153,6 +164,13 @@ public class RewardServiceImpl implements RewardService {
                 .remarks(remarks)
                 .createdBy(createdBy != null ? createdBy : "SYSTEM")
                 .build());
+
+        if (retailer.getUser() != null) {
+            notificationService.create(retailer.getUser().getId(),
+                    "Reward points debited",
+                    points + " points were deducted from your reward balance. New balance: " + newBalance + " points.",
+                    NotificationType.REWARD, "/my-rewards");
+        }
     }
 
     @Override
@@ -190,6 +208,13 @@ public class RewardServiceImpl implements RewardService {
                 .message("Tier changed from " + previous.name() + " to " + newTier.name()
                         + (reason != null && !reason.isBlank() ? " — " + reason : ""))
                 .build());
+
+        if (retailer.getUser() != null) {
+            notificationService.create(retailer.getUser().getId(),
+                    "Tier updated",
+                    "Your reward tier was updated from " + previous.name() + " to " + newTier.name() + ".",
+                    NotificationType.REWARD, "/my-rewards");
+        }
         return newTier;
     }
 

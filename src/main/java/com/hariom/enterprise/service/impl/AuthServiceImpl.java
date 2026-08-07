@@ -7,6 +7,7 @@ import com.hariom.enterprise.dto.RegisterRequest;
 import com.hariom.enterprise.dto.ResendOtpRequest;
 import com.hariom.enterprise.dto.VerifyOtpRequest;
 import com.hariom.enterprise.dto.UserDto;
+import com.hariom.enterprise.entity.NotificationType;
 import com.hariom.enterprise.entity.RegistrationOtpRequest;
 import com.hariom.enterprise.entity.RegistrationStatus;
 import com.hariom.enterprise.entity.Role;
@@ -19,6 +20,7 @@ import com.hariom.enterprise.security.JwtUtils;
 import com.hariom.enterprise.security.UserDetailsImpl;
 import com.hariom.enterprise.service.AuthService;
 import com.hariom.enterprise.service.EmailService;
+import com.hariom.enterprise.service.NotificationService;
 import com.hariom.enterprise.service.RetailerTrackingService;
 import com.hariom.enterprise.util.OtpGenerator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -58,6 +60,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Autowired
     private RetailerTrackingService retailerTrackingService;
+
+    @Autowired
+    private NotificationService notificationService;
 
     @Override
     public ApiResponse registerRequest(RegisterRequest request) {
@@ -135,6 +140,11 @@ public class AuthServiceImpl implements AuthService {
 
         otpRequest.setStatus(RegistrationStatus.APPROVED);
         registrationOtpRequestRepository.delete(otpRequest);
+
+        notificationService.create(user.getId(),
+                "Welcome to Hari Om Enterprises",
+                "Your account was created successfully. Start placing orders and earning rewards.",
+                NotificationType.ACCOUNT, "/dashboard");
 
         return new ApiResponse(true, "Registration successful. Please log in to continue.");
     }
