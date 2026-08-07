@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/retailer")
-@PreAuthorize("hasRole('RETAILER')")
+@PreAuthorize("hasAnyRole('USER', 'ADMIN')")
 public class RetailerTeamController {
 
     @Autowired
