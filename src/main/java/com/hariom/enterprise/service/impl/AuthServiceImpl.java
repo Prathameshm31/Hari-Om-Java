@@ -144,7 +144,7 @@ public class AuthServiceImpl implements AuthService {
         notificationService.create(user.getId(),
                 "Welcome to Hari Om Enterprises",
                 "Your account was created successfully. Start placing orders and earning rewards.",
-                NotificationType.ACCOUNT, "/dashboard");
+                NotificationType.ACCOUNT, "/");
 
         return new ApiResponse(true, "Registration successful. Please log in to continue.");
     }

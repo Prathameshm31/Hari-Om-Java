@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Data
 @Builder
@@ -17,4 +18,8 @@ public class ProductDto {
     private String category;
     private String brand;
     private String unit;
+    private List<String> units;
+    private BigDecimal gst;
+    private String status;
+    private String createdDate;
 }

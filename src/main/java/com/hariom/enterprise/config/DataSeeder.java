@@ -222,6 +222,9 @@ public class DataSeeder implements CommandLineRunner {
                 .unit(unit)
                 .category(category)
                 .brand(brand)
+                .gst(new BigDecimal("18"))
+                .status(ProductStatus.ACTIVE)
+                .isDeleted(false)
                 .description(name + " — " + category.getName() + " material supplied by Hari Om Enterprises.")
                 .build();
     }

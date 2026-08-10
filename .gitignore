@@ -6,3 +6,4 @@ backend.zip
 *.iml
 .vscode/
 .DS_Store
+uploads/

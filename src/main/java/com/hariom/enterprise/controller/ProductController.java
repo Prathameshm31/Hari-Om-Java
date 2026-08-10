@@ -2,6 +2,7 @@ package com.hariom.enterprise.controller;
 
 import com.hariom.enterprise.dto.ProductDto;
 import com.hariom.enterprise.entity.Product;
+import com.hariom.enterprise.entity.ProductStatus;
 import com.hariom.enterprise.repository.ProductRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +28,8 @@ public class ProductController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category) {
         List<Product> products = productRepository.findAll().stream()
+                .filter(p -> !Boolean.TRUE.equals(p.getIsDeleted()))
+                .filter(p -> p.getStatus() == null || p.getStatus() == ProductStatus.ACTIVE)
                 .filter(p -> search == null || search.isBlank()
                         || p.getProductName().toLowerCase().contains(search.trim().toLowerCase()))
                 .filter(p -> category == null || category.isBlank()
@@ -46,6 +49,15 @@ public class ProductController {
                 .category(p.getCategory() != null ? p.getCategory().getName() : null)
                 .brand(p.getBrand() != null ? p.getBrand().getName() : null)
                 .unit(p.getUnit())
+                .units(p.getUnit() == null || p.getUnit().isBlank()
+                        ? List.of()
+                        : java.util.Arrays.stream(p.getUnit().split(","))
+                                .map(String::trim)
+                                .filter(s -> !s.isEmpty())
+                                .distinct()
+                                .collect(Collectors.toList()))
+                .gst(p.getGst())
+                .status(p.getStatus() != null ? p.getStatus().name() : "ACTIVE")
                 .build();
     }
 }

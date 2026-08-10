@@ -182,7 +182,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                 "Order recorded",
                 "An order " + orderNumber + " worth ₹" + finalAmount.toPlainString()
                         + " was recorded for you.",
-                NotificationType.ORDER, "/orders");
+                NotificationType.ORDER, "/orders?order=" + saved.getId());
         return saved;
     }
 
@@ -222,6 +222,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
             }
             Product product = productRepository.findById(ir.getProductId())
                     .orElseThrow(() -> new CustomException("Product not found with id: " + ir.getProductId()));
+            validateProductUnit(product, ir.getUnit());
 
             BigDecimal price = product.getPrice() == null ? BigDecimal.ZERO : product.getPrice();
             int qty = ir.getQuantity() == null ? 0 : ir.getQuantity();
@@ -277,7 +278,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                 "Order placed",
                 "Your order " + orderNumber + " worth ₹" + finalAmount.toPlainString()
                         + " was placed and is awaiting approval.",
-                NotificationType.ORDER, "/orders");
+                NotificationType.ORDER, "/orders?order=" + saved.getId());
 
         String retailerName = retailer.getUser().getFullName();
         userRepository.findByRole(Role.ADMIN).forEach(admin ->
@@ -285,7 +286,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                         "New order request",
                         retailerName + " placed a new order " + orderNumber + " worth ₹"
                                 + finalAmount.toPlainString() + ".",
-                        NotificationType.ORDER, "/admin/orders"));
+                        NotificationType.ORDER, "/order-requests/" + saved.getId()));
 
         return saved;
     }
@@ -310,6 +311,28 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
 
     private long existingOrderCount(Long retailerId) {
         return orderRepository.countAllOrdersForRetailer(retailerId);
+    }
+
+    private void validateProductUnit(Product product, String unit) {
+        if (unit == null || unit.isBlank()) {
+            return;
+        }
+        if (product.getUnit() == null || product.getUnit().isBlank()) {
+            return;
+        }
+        List<String> available = java.util.Arrays.stream(product.getUnit().split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .map(String::toLowerCase)
+                .collect(Collectors.toList());
+        if (available.isEmpty()) {
+            return;
+        }
+        String selected = unit != null ? unit.trim().toLowerCase() : "";
+        if (!available.contains(selected)) {
+            throw new CustomException("Unit '" + unit + "' is not available for " + product.getProductName()
+                    + ". Available units: " + product.getUnit());
+        }
     }
 
     private void allocateRewards(Retailer retailer, String orderNumber, int points, BigDecimal finalAmount) {
@@ -370,7 +393,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
         notificationService.create(order.getRetailer().getUser().getId(),
                 "Order cancelled",
                 "Order " + order.getOrderNumber() + " was cancelled.",
-                NotificationType.ORDER, "/orders");
+                NotificationType.ORDER, "/orders?order=" + saved.getId());
         return saved;
     }
 
@@ -443,7 +466,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                 "Order approved",
                 "Order " + order.getOrderNumber() + " was approved. " + points
                         + " reward points credited to your account.",
-                NotificationType.ORDER, "/orders");
+                NotificationType.ORDER, "/orders?order=" + orderId);
 
         String email = retailer.getUser().getEmail();
         try {
@@ -485,7 +508,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
         notificationService.create(retailer.getUser().getId(),
                 "Order rejected",
                 "Order " + order.getOrderNumber() + " was rejected. Reason: " + reason.trim(),
-                NotificationType.ORDER, "/orders");
+                NotificationType.ORDER, "/orders?order=" + saved.getId());
 
         String email = retailer.getUser().getEmail();
         try {

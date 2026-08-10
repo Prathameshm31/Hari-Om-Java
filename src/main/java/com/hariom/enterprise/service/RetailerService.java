@@ -20,6 +20,8 @@ public interface RetailerService {
 
     RetailerDetailDto updateRetailer(Long retailerId, UpdateRetailerRequest request);
 
+    RetailerDetailDto updateMyRetailer(Long retailerId, UpdateRetailerRequest request);
+
     RetailerDetailDto createRetailer(CreateRetailerRequest request);
 
     void deleteRetailer(Long retailerId);

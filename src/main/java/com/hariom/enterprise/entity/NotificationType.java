@@ -5,5 +5,7 @@ public enum NotificationType {
     ACCOUNT,
     ORDER,
     TEAM,
-    REWARD
+    REWARD,
+    PRODUCT,
+    RETAILER
 }

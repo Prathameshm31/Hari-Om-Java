@@ -68,6 +68,7 @@ public class WebSecurityConfig {
             .authorizeHttpRequests(auth -> 
                 auth.requestMatchers("/api/auth/**").permitAll()
                     .requestMatchers("/uploads/**").permitAll()
+                    .requestMatchers("/error").permitAll()
                     
                     .requestMatchers("/api/admin/**").hasRole("ADMIN")
                     .requestMatchers("/api/orders/**").hasRole("USER")

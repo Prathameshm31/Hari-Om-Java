@@ -6,12 +6,15 @@ import com.hariom.enterprise.exception.ResourceNotFoundException;
 import com.hariom.enterprise.security.UserDetailsImpl;
 import com.hariom.enterprise.service.RetailerService;
 import com.hariom.enterprise.service.RewardService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -40,6 +43,12 @@ public class RetailerSelfServiceController {
     @GetMapping("/retailer")
     public ResponseEntity<RetailerDetailDto> getMyRetailer(@AuthenticationPrincipal UserDetailsImpl user) {
         return ResponseEntity.ok(retailerService.getRetailerDetail(currentRetailer(user).getId()));
+    }
+
+    @PutMapping("/retailer")
+    public ResponseEntity<RetailerDetailDto> updateMyRetailer(@Valid @RequestBody UpdateRetailerRequest request,
+                                                              @AuthenticationPrincipal UserDetailsImpl user) {
+        return ResponseEntity.ok(retailerService.updateMyRetailer(currentRetailer(user).getId(), request));
     }
 
     @GetMapping("/orders")

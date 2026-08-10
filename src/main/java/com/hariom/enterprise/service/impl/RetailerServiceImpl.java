@@ -169,6 +169,17 @@ public class RetailerServiceImpl implements RetailerService {
     @Override
     @Transactional
     public RetailerDetailDto updateRetailer(Long retailerId, UpdateRetailerRequest request) {
+        return applyRetailerUpdate(retailerId, request, "Retailer profile updated by Admin.");
+    }
+
+    @Override
+    @Transactional
+    public RetailerDetailDto updateMyRetailer(Long retailerId, UpdateRetailerRequest request) {
+        return applyRetailerUpdate(retailerId, request, "Profile updated by the retailer.");
+    }
+
+    private RetailerDetailDto applyRetailerUpdate(Long retailerId, UpdateRetailerRequest request,
+                                                  String activityMessage) {
         Retailer retailer = getRetailer(retailerId);
         User user = retailer.getUser();
 
@@ -206,7 +217,7 @@ public class RetailerServiceImpl implements RetailerService {
 
         userRepository.save(user);
         retailerRepository.save(retailer);
-        addActivity(retailer, ActivityType.PROFILE_UPDATE, "Retailer profile updated by Admin.");
+        addActivity(retailer, ActivityType.PROFILE_UPDATE, activityMessage);
         return getRetailerDetail(retailerId);
     }
 
