@@ -2,11 +2,15 @@ package com.hariom.enterprise.controller;
 
 import com.hariom.enterprise.dto.ApiResponse;
 import com.hariom.enterprise.dto.AuthResponse;
+import com.hariom.enterprise.dto.ForgotPasswordRequest;
 import com.hariom.enterprise.dto.LoginRequest;
 import com.hariom.enterprise.dto.RegisterRequest;
 import com.hariom.enterprise.dto.ResendOtpRequest;
+import com.hariom.enterprise.dto.ResetPasswordConfirmRequest;
 import com.hariom.enterprise.dto.UserIdRequest;
+import com.hariom.enterprise.dto.VerifyForgotPasswordOtpRequest;
 import com.hariom.enterprise.dto.VerifyOtpRequest;
+import com.hariom.enterprise.dto.VerifyOtpResponse;
 import com.hariom.enterprise.exception.CustomException;
 import com.hariom.enterprise.service.AuthService;
 import jakarta.validation.Valid;
@@ -46,6 +50,21 @@ public class AuthController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(new ApiResponse(false, "Invalid credentials"));
         }
+    }
+
+    @PostMapping("/forgot-password")
+    public ResponseEntity<ApiResponse> forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        return ResponseEntity.ok(authService.forgotPassword(request));
+    }
+
+    @PostMapping("/verify-forgot-password-otp")
+    public ResponseEntity<VerifyOtpResponse> verifyForgotPasswordOtp(@Valid @RequestBody VerifyForgotPasswordOtpRequest request) {
+        return ResponseEntity.ok(authService.verifyForgotPasswordOtp(request));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<ApiResponse> resetPassword(@Valid @RequestBody ResetPasswordConfirmRequest request) {
+        return ResponseEntity.ok(authService.resetPassword(request));
     }
 
     @PostMapping("/logout")

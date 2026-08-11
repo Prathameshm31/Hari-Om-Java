@@ -11,6 +11,8 @@ import com.hariom.enterprise.service.RetailerOrderService;
 import com.hariom.enterprise.service.RewardService;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.Predicate;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -32,6 +34,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class RetailerOrderServiceImpl implements RetailerOrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(RetailerOrderServiceImpl.class);
 
     private static final DateTimeFormatter ORDER_NO_FMT = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
     private static final BigDecimal LARGE_PURCHASE_THRESHOLD = new BigDecimal("200000");
@@ -288,6 +292,15 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
                                 + finalAmount.toPlainString() + ".",
                         NotificationType.ORDER, "/order-requests/" + saved.getId()));
 
+        try {
+            emailService.sendNewOrderAdminEmail(saved,
+                    retailer.getUser().getEmail(),
+                    retailer.getUser().getMobileNumber());
+        } catch (Exception e) {
+            log.warn("Failed to send new-order admin email for order {}: {}",
+                    saved.getOrderNumber(), e.getMessage());
+        }
+
         return saved;
     }
 
@@ -470,7 +483,7 @@ public class RetailerOrderServiceImpl implements RetailerOrderService {
 
         String email = retailer.getUser().getEmail();
         try {
-            emailService.sendOrderApprovedEmail(retailer.getUser().getFullName(), email, order.getOrderNumber());
+            emailService.sendOrderApprovedEmail(retailer.getUser().getFullName(), email, order);
         } catch (Exception e) {
             // Email failure should not roll back the approval.
         }

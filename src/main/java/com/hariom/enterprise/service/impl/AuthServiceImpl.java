@@ -2,18 +2,24 @@ package com.hariom.enterprise.service.impl;
 
 import com.hariom.enterprise.dto.ApiResponse;
 import com.hariom.enterprise.dto.AuthResponse;
+import com.hariom.enterprise.dto.ForgotPasswordRequest;
 import com.hariom.enterprise.dto.LoginRequest;
 import com.hariom.enterprise.dto.RegisterRequest;
 import com.hariom.enterprise.dto.ResendOtpRequest;
+import com.hariom.enterprise.dto.ResetPasswordConfirmRequest;
+import com.hariom.enterprise.dto.VerifyForgotPasswordOtpRequest;
 import com.hariom.enterprise.dto.VerifyOtpRequest;
+import com.hariom.enterprise.dto.VerifyOtpResponse;
 import com.hariom.enterprise.dto.UserDto;
 import com.hariom.enterprise.entity.NotificationType;
+import com.hariom.enterprise.entity.PasswordResetToken;
 import com.hariom.enterprise.entity.RegistrationOtpRequest;
 import com.hariom.enterprise.entity.RegistrationStatus;
 import com.hariom.enterprise.entity.Role;
 import com.hariom.enterprise.entity.User;
 import com.hariom.enterprise.entity.UserStatus;
 import com.hariom.enterprise.exception.CustomException;
+import com.hariom.enterprise.repository.PasswordResetTokenRepository;
 import com.hariom.enterprise.repository.RegistrationOtpRequestRepository;
 import com.hariom.enterprise.repository.UserRepository;
 import com.hariom.enterprise.security.JwtUtils;
@@ -33,18 +39,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Service
 public class AuthServiceImpl implements AuthService {
 
     private static final int OTP_VALIDITY_MINUTES = 5;
     private static final int MAX_RESEND_ATTEMPTS = 3;
+    private static final int RESET_OTP_VALIDITY_MINUTES = 5;
+    private static final int RESET_TOKEN_VALIDITY_MINUTES = 10;
+    private static final int RESEND_COOLDOWN_SECONDS = 60;
 
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
     private RegistrationOtpRequestRepository registrationOtpRequestRepository;
+
+    @Autowired
+    private PasswordResetTokenRepository passwordResetTokenRepository;
 
     @Autowired
     private EmailService emailService;
@@ -241,5 +254,122 @@ public class AuthServiceImpl implements AuthService {
             retailerTrackingService.recordLogin(user, null, null);
         }
         return new ApiResponse(true, "Heartbeat received");
+    }
+
+    private User resolveByIdentifier(String identifier) {
+        return userRepository.findByEmail(identifier)
+                .orElseGet(() -> userRepository.findByMobileNumber(identifier).orElse(null));
+    }
+
+    private static final String GENERIC_RESPONSE =
+            "If an account exists with that email/mobile number, an OTP has been sent to your registered email.";
+
+    @Override
+    @Transactional
+    public ApiResponse forgotPassword(ForgotPasswordRequest request) {
+        String identifier = request.getEmailOrMobile().trim();
+        User user = resolveByIdentifier(identifier);
+
+        // Never reveal whether an account exists. Inactive accounts are treated
+        // the same as non-existent ones.
+        if (user == null || !Boolean.TRUE.equals(user.getIsActive())) {
+            return new ApiResponse(true, GENERIC_RESPONSE);
+        }
+
+        // Rate limit: enforce a cooldown between OTP requests.
+        passwordResetTokenRepository.findByUserIdOrderByIdDesc(user.getId()).ifPresent(existing -> {
+            if (existing.getLastSentAt() != null
+                    && existing.getLastSentAt().isAfter(LocalDateTime.now().minusSeconds(RESEND_COOLDOWN_SECONDS))) {
+                throw new CustomException("Too many requests. Please wait a moment before trying again.");
+            }
+        });
+
+        String otp = OtpGenerator.generateOtp();
+
+        // Invalidate any previous reset tokens/OTPs for this user.
+        passwordResetTokenRepository.deleteByUserId(user.getId());
+
+        PasswordResetToken token = PasswordResetToken.builder()
+                .userId(user.getId())
+                .otpHash(encoder.encode(otp))
+                .otpExpiryTime(LocalDateTime.now().plusMinutes(RESET_OTP_VALIDITY_MINUTES))
+                .used(false)
+                .resendAttempts(0)
+                .lastSentAt(LocalDateTime.now())
+                .build();
+        passwordResetTokenRepository.save(token);
+
+        try {
+            emailService.sendForgotPasswordOtp(user.getFullName(), user.getEmail(), otp);
+        } catch (Exception e) {
+            passwordResetTokenRepository.delete(token);
+            throw new CustomException("Failed to send the OTP email. Please try again.");
+        }
+
+        return new ApiResponse(true, GENERIC_RESPONSE);
+    }
+
+    @Override
+    public VerifyOtpResponse verifyForgotPasswordOtp(VerifyForgotPasswordOtpRequest request) {
+        String identifier = request.getEmailOrMobile().trim();
+        User user = resolveByIdentifier(identifier);
+
+        if (user == null) {
+            throw new CustomException("Invalid or expired OTP.");
+        }
+
+        PasswordResetToken token = passwordResetTokenRepository.findByUserIdOrderByIdDesc(user.getId())
+                .orElseThrow(() -> new CustomException("Invalid or expired OTP."));
+
+        if (Boolean.TRUE.equals(token.getUsed())) {
+            throw new CustomException("This OTP has already been used. Please request a new one.");
+        }
+        if (token.getOtpExpiryTime().isBefore(LocalDateTime.now())) {
+            throw new CustomException("This OTP has expired. Please request a new one.");
+        }
+        if (!encoder.matches(request.getOtp(), token.getOtpHash())) {
+            throw new CustomException("Invalid OTP. Please try again.");
+        }
+
+        String resetToken = UUID.randomUUID().toString().replace("-", "");
+        token.setResetToken(resetToken);
+        token.setTokenExpiryTime(LocalDateTime.now().plusMinutes(RESET_TOKEN_VALIDITY_MINUTES));
+        passwordResetTokenRepository.save(token);
+
+        return VerifyOtpResponse.builder()
+                .success(true)
+                .message("OTP verified successfully. You can now set a new password.")
+                .resetToken(resetToken)
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public ApiResponse resetPassword(ResetPasswordConfirmRequest request) {
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new CustomException("Passwords do not match.");
+        }
+
+        PasswordResetToken token = passwordResetTokenRepository.findByResetToken(request.getResetToken())
+                .orElseThrow(() -> new CustomException("Invalid or expired reset link. Please start over."));
+
+        if (Boolean.TRUE.equals(token.getUsed())) {
+            throw new CustomException("This reset link has already been used. Please start over.");
+        }
+        if (token.getTokenExpiryTime() == null || token.getTokenExpiryTime().isBefore(LocalDateTime.now())) {
+            throw new CustomException("This reset link has expired. Please start over.");
+        }
+
+        User user = userRepository.findById(token.getUserId())
+                .orElseThrow(() -> new CustomException("Account not found."));
+
+        user.setPassword(encoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+
+        // Invalidate this and all other reset tokens for the user so OTPs/tokens
+        // can never be reused.
+        passwordResetTokenRepository.deleteByUserId(user.getId());
+
+        return new ApiResponse(true, "Your password has been reset successfully. Please log in with your new password.");
     }
 }
